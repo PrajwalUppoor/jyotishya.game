@@ -52,3 +52,5 @@ input[type=text] { font: 600 22px var(--body); padding: 9px 15px; border: 0; bor
 @media (max-height: 480px) { .bcard.ally { bottom: 138px; } .reading { grid-template-columns: 250px 1fr; } }
 @media (prefers-reduced-motion: reduce) { .talk .more, .toast { animation: none; } }
 @media (max-width: 760px) { .panel:has(.xbtn) { padding-top: 62px; } }
+.tc { display: none; } @media (pointer: coarse) { .kb, .prompt .key { display: none; } .tc { display: inline; } .prompt { padding-left: 20px; } .sky .iconb { min-height: 44px; padding: 9px 20px; } }
+.prompt { cursor: pointer; } .menu { position: relative; } .menu > .xbtn { top: -10px; right: -8px; z-index: 1; } @media (max-width: 760px), (max-height: 480px) { .menu > .tabs { margin-right: 54px; } .menu > .xbtn { top: 2px; right: 2px; } }

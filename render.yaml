@@ -1,0 +1,7 @@
+# Render Blueprint: a plain static site, nothing to build.
+services:
+  - type: web
+    name: jyotishya-game
+    runtime: static
+    buildCommand: echo "Nothing to build"
+    staticPublishPath: .

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jyotish: Trials of the Celestial Observatory</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/",
+        "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-panel: rgba(12, 16, 30, 0.86);
+      --border-gold: rgba(240, 192, 90, 0.45);
+      --gold: #f4c95d;
+      --cyan: #6be2ff;
+      --text: #f3f5fa;
+      --muted: #a6b0c8;
+      --success: #5ce0a0;
+      --danger: #ff6b6b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #070913; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: var(--text); user-select: none; }
+    #canvas-wrap { position: fixed; inset: 0; z-index: 0; }
+
+    /* Top HUD */
+    #top-hud {
+      position: fixed; top: 14px; left: 16px; right: 16px; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-gold);
+      border-radius: 999px;
+      padding: 8px 16px;
+      backdrop-filter: blur(10px);
+      display: flex; align-items: center; gap: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      font-size: 14px;
+    }
+    .hud-title { font-weight: 700; color: var(--gold); letter-spacing: 0.4px; }
+    .hud-badge { background: rgba(244, 201, 93, 0.16); color: var(--gold); padding: 3px 10px; border-radius: 999px; font-weight: 600; font-size: 12px; }
+    .hud-btn {
+      background: rgba(255,255,255,0.07); color: var(--text); border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 13px; transition: 0.15s;
+    }
+    .hud-btn:hover { background: rgba(244, 201, 93, 0.22); border-color: var(--gold); }
+
+    /* Hover Tooltip */
+    #tooltip {
+      position: fixed; z-index: 20; pointer-events: none; display: none;
+      background: rgba(10, 14, 26, 0.94); border: 1px solid var(--cyan);
+      border-radius: 10px; padding: 8px 12px; font-size: 13px; max-width: 240px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+    }
+    #tooltip strong { color: var(--gold); display: block; margin-bottom: 2px; }
+
+    /* Slim RPG Quest & Subtitle Bar */
+    #story-panel {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 10;
+      width: min(680px, calc(100vw - 28px));
+      background: rgba(8, 11, 24, 0.78);
+      border: 1px solid rgba(244, 201, 93, 0.35);
+      border-radius: 14px;
+      padding: 10px 16px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.55);
+      display: none;
+    }
+    .chapter-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 8px; }
+    .chapter-name { font-size: 14px; font-weight: 700; color: var(--gold); }
+    .chapter-src { display: none; }
+    .acharya-box {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 12.5px; line-height: 1.35; margin-bottom: 6px; color: #dbe2f3;
+    }
+    .speaker-avatar {
+      flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffd875, #b87a14);
+      display: flex; align-items: center; justify-content: center; font-size: 14px;
+    }
+    .objective-line {
+      font-size: 12.5px; color: var(--cyan); font-weight: 600; margin-bottom: 8px;
+    }
+    .controls-area { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+    .action-btn {
+      background: linear-gradient(135deg, rgba(244,201,93,0.2), rgba(244,201,93,0.08));
+      border: 1px solid var(--border-gold); color: var(--text);
+      padding: 8px 14px; border-radius: 10px; cursor: pointer; font-size: 13.5px; font-weight: 600;
+      transition: transform 0.1s, background 0.15s, border-color 0.15s;
+    }
+    .action-btn:hover { background: rgba(244,201,93,0.3); border-color: var(--gold); transform: translateY(-1px); }
+    .action-btn.active { background: rgba(107, 226, 255, 0.25); border-color: var(--cyan); color: #fff; }
+    .action-btn.done { background: rgba(92, 224, 160, 0.22); border-color: var(--success); color: var(--success); cursor: default; }
+
+    .panel-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .feedback-msg { font-size: 13.5px; font-weight: 600; min-height: 20px; }
+    .feedback-msg.ok { color: var(--success); }
+    .feedback-msg.err { color: var(--danger); }
+    .primary-btn {
+      background: linear-gradient(135deg, #f4c95d, #d99b26); color: #111524;
+      border: none; padding: 9px 18px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(244, 201, 93, 0.35); transition: transform 0.12s;
+    }
+    .primary-btn:hover { transform: scale(1.03); }
+
+    /* Title & Victory Overlay */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 30;
+      background: radial-gradient(circle at center, rgba(16, 22, 44, 0.86), rgba(6, 8, 18, 0.96));
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-card {
+      width: min(620px, 100%); background: var(--bg-panel);
+      border: 1px solid var(--border-gold); border-radius: 20px; padding: 28px;
+      text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.75);
+      max-height: 88vh; overflow-y: auto;
+    }
+    .modal-card h1 { font-size: 28px; color: var(--gold); margin-bottom: 10px; }
+    .modal-card p { font-size: 15px; line-height: 1.55; color: #dbe2f3; margin-bottom: 16px; }
+    .codex-item { text-align: left; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+    .codex-item h3 { color: var(--gold); font-size: 15px; margin-bottom: 4px; }
+    .codex-item p { font-size: 13.5px; margin: 0; color: var(--muted); }
+    .slider-wrap { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.05); padding: 8px 14px; border-radius: 10px; }
+    input[type="range"] { accent-color: var(--gold); width: 180px; }
+
+    /* Life is Strange style Proximity Prompt */
+    #interact-prompt {
+      position: fixed; bottom: 235px; left: 50%; transform: translateX(-50%); z-index: 15;
+      background: rgba(10, 14, 28, 0.92); border: 1.5px solid var(--cyan);
+      border-radius: 999px; padding: 8px 18px; font-size: 14px; font-weight: 600;
+      color: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+      display: none; align-items: center; gap: 10px; pointer-events: none;
+      animation: pulsePrompt 1.8s ease-in-out infinite;
+    }
+    .key-cap {
+      background: var(--gold); color: #111524; font-weight: 800;
+      padding: 2px 8px; border-radius: 6px; font-size: 13px;
+    }
+    @keyframes pulsePrompt {
+      0%, 100% { box-shadow: 0 0 12px rgba(107, 226, 255, 0.35); }
+      50% { box-shadow: 0 0 22px rgba(107, 226, 255, 0.75); }
+    }
+
+    /* South Indian 4x4 Kundali Chart */
+    .si-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+      background: rgba(244, 201, 93, 0.15); border: 2px solid var(--gold);
+      border-radius: 10px; padding: 6px; margin-bottom: 14px;
+    }
+    .si-cell {
+      background: rgba(10, 14, 28, 0.92); border: 1px solid rgba(244, 201, 93, 0.35);
+      border-radius: 6px; padding: 6px 4px; min-height: 58px; cursor: pointer;
+      display: flex; flex-direction: column; justify-content: space-between; text-align: center;
+      font-size: 11px; transition: 0.15s;
+    }
+    .si-cell:hover { border-color: var(--cyan); background: rgba(107, 226, 255, 0.12); }
+    .si-cell.selected { border-color: var(--gold); box-shadow: inset 0 0 10px rgba(244, 201, 93, 0.45); }
+    .si-center {
+      grid-column: 2 / 4; grid-row: 2 / 4;
+      background: radial-gradient(circle, rgba(244,201,93,0.12), rgba(10,14,28,0.95));
+      border: 1px solid var(--border-gold); border-radius: 8px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 8px; font-size: 12px; color: var(--gold);
+    }
+    .si-rashi { font-weight: 700; color: var(--gold); font-size: 11.5px; }
+    .si-note { color: var(--success); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <!-- Top HUD -->
+  <div id="top-hud">
+    <div class="hud-pill">
+      <span class="hud-title">✦ Jyotish Observatory</span>
+      <span class="hud-badge" id="hud-progress">Trial 1 / 5</span>
+      <span class="hud-badge" id="hud-score">Harmony: 0</span>
+    </div>
+    <div class="hud-pill">
+      <button class="hud-btn" id="btn-reflect">✨ Reflect [R]</button>
+      <button class="hud-btn" id="btn-write-chart">✍️ Write on Chart</button>
+      <button class="hud-btn" id="btn-codex">📖 Jyotish Codex</button>
+      <button class="hud-btn" id="btn-audio">🔊 Sound: On</button>
+      <button class="hud-btn" id="btn-shake">📷 Shake: On</button>
+    </div>
+  </div>
+
+  <!-- Hover Tooltip -->
+  <div id="tooltip"></div>
+
+  <!-- Life is Strange style Proximity Interaction Prompt -->
+  <div id="interact-prompt"><span class="key-cap">E</span> <span id="interact-label">Inspect</span></div>
+
+  <!-- Story & Interactive Trial Panel -->
+  <div id="story-panel">
+    <div class="chapter-head">
+      <span class="chapter-name" id="ch-title">Chapter I</span>
+      <span class="chapter-src" id="ch-source">Source</span>
+    </div>
+    <div class="acharya-box">
+      <div class="speaker-avatar" title="Acharya">🧙‍♂️</div>
+      <div id="ch-acharya"></div>
+    </div>
+    <div class="objective-line" id="ch-objective"></div>
+    <div class="controls-area" id="ch-controls"></div>
+    <div class="panel-footer">
+      <div class="feedback-msg" id="ch-feedback"></div>
+      <div style="display:flex; gap:8px;">
+        <button class="hud-btn" id="btn-hint">💡 Hint</button>
+        <button class="primary-btn" id="btn-next" style="display:none;">Next Trial →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Screen -->
+  <div class="modal-overlay" id="start-modal">
+    <div class="modal-card">
+      <h1>✦ Jyotish: Trials of the Celestial Observatory ✦</h1>
+      <p>
+        An eclipse has dimmed the ancient <strong>Girinagar Observatory</strong>. As an apprentice Jyotishi,
+        restore the <strong>Armillary Wheel</strong>, align the <strong>Sidereal Ecliptic</strong>, compute the
+        <strong>Panchanga</strong>, and awaken the <strong>Navagraha</strong> across 5 interactive 3D trials.
+      </p>
+      <p style="font-size:13px; color: var(--cyan);">
+        <strong>WASD</strong> Walk • <strong>Shift</strong> Run • <strong>Space</strong> Jump • <strong>E</strong> Interact (Life is Strange style) • <strong>Mouse Drag</strong> Orbit Camera
+      </p>
+      <button class="primary-btn" id="btn-start">Begin Apprenticeship</button>
+    </div>
+  </div>
+
+  <!-- Codex Modal -->
+  <div class="modal-overlay" id="codex-modal" style="display:none;">
+    <div class="modal-card">
+      <h1>📖 Jyotish Knowledge Codex</h1>
+      <p style="font-size:13px; color: var(--cyan);">Synthesized from the 5 ICAS Jyotish Praveena PDFs</p>
+      <div id="codex-list"></div>
+      <button class="primary-btn" id="btn-close-codex">Return to Observatory</button>
+    </div>
+  </div>
+
+  <!-- Write on Chart Modal (South Indian Chart Style) -->
+  <div class="modal-overlay" id="chart-modal" style="display:none;">
+    <div class="modal-card">
+      <h1>✍️ South Indian Kundali Chart</h1>
+      <p style="font-size:13px; color: var(--cyan);">Click any fixed Rashi square below to select it and inscribe your Jyotish note onto the 3D chart.</p>
+      <div class="si-grid" id="si-grid"></div>
+      <div style="display:flex; flex-direction:column; gap:8px; text-align:left; margin-bottom:14px;">
+        <input id="chart-note-input" type="text" placeholder="Write prediction or note for selected Rashi..." style="padding:10px; border-radius:8px; background:#0d1224; color:#fff; border:1px solid var(--border-gold);" />
+      </div>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button class="primary-btn" id="btn-save-note">Inscribe on Chart</button>
+        <button class="hud-btn" id="btn-close-chart">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Write on Chart Modal (South Indian Chart Style) -->
+  <div class="modal-overlay" id="chart-modal" style="display:none;">
+    <div class="modal-card">
+      <h1>✍️ South Indian Kundali Chart</h1>
+      <p style="font-size:13px; color: var(--cyan);">Click any fixed Rashi square below to select it and inscribe your Jyotish note onto the 3D chart.</p>
+      <div class="si-grid" id="si-grid"></div>
+      <div style="display:flex; flex-direction:column; gap:8px; text-align:left; margin-bottom:14px;">
+        <input id="chart-note-input" type="text" placeholder="Write prediction or note for selected Rashi..." style="padding:10px; border-radius:8px; background:#0d1224; color:#fff; border:1px solid var(--border-gold);" />
+      </div>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button class="primary-btn" id="btn-save-note">Inscribe on Chart</button>
+        <button class="hud-btn" id="btn-close-chart">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Life is Strange style Inner Reflection & Self-Awareness Modal -->
+  <div class="modal-overlay" id="reflect-modal" style="display:none;">
+    <div class="modal-card">
+      <h1>✨ Inner Sight: Jyotish Self-Reflection</h1>
+      <p style="font-size:13px; color: var(--cyan);">Choose a Rashi or aspect of your chart to understand personality, emotions, mental tendencies, life patterns, and growth.</p>
+      <div id="reflect-body" style="text-align:left; margin-bottom:14px;"></div>
+      <div id="reflect-choices" style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:14px;"></div>
+      <button class="hud-btn" id="btn-close-reflect">Return to Observatory</button>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div class="modal-overlay" id="victory-modal" style="display:none;">
+    <div class="modal-card">
+      <h1>🌟 Celestial Harmony Restored!</h1>
+      <p id="victory-summary"></p>
+      <button class="primary-btn" id="btn-replay">Play Again</button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>

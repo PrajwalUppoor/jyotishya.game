@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Jyotish: Keepers of the Nine Lights</title>
+<meta name="description" content="A 3D story adventure that teaches Jyotish as you play.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23b3261e'/><circle cx='16' cy='16' r='7' fill='%23f0a51f'/></svg>">
+<link rel="stylesheet" href="src/ui/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<div id="view"></div>
+<div id="ui"></div>
+<noscript>This game needs JavaScript.</noscript>
+<script>
+if (location.protocol === 'file:') document.getElementById('ui').innerHTML = '<p class="boot">Double-click play.bat to start the game. Browsers do not allow 3D games to load straight from a file.</p>';
+</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

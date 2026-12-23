@@ -1,0 +1,6 @@
+.remember/
+.claude/
+node_modules/
+__pycache__/
+*.log
+.env*

@@ -1,13 +1,15 @@
-// The twelve rashi spirits and all the people, sculpted from simple shapes. Everything faces +Z.
+// The twelve rashi spirits and the shadow beings, sculpted from simple shapes. Everything faces +Z. People are in people.js and moves.js.
 import * as THREE from 'three';
-import { toy, mesh, G, glowSprite, clamp } from './kit.js';
+import { toy, mesh, G, glowSprite, clamp, compact, footShade } from './kit.js';
 import { RASHIS, ELEMENTS } from '../data/jyotish.js';
 
 const ball = G.ball(20, 14), ico = G.ico(3), cone = G.cone(12), cyl = G.cyl(1, 1, 12), box = G.box(), horn = new THREE.TorusGeometry(1, 0.28, 9, 22, 4.6), ringG = new THREE.TorusGeometry(1, 0.07, 8, 40), arc = new THREE.TorusGeometry(1, 0.1, 7, 18, 2.2), oct = new THREE.OctahedronGeometry(1);
 const cap = new THREE.CapsuleGeometry(1, 1.2, 6, 12);
 for (const g of [ball, ico, cone, cyl, box, horn, ringG, arc, oct, cap]) g.userData.shared = true;
 const grp = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
-const add = (p, geo, color, pos, s, rot, o) => { const m = mesh(geo, toy(color, o), pos, s, rot); p.add(m); return m; };
+// Small parts use simpler versions of the same shape; at that size nobody can tell.
+const ballM = G.ball(14, 10), ballS = G.ball(9, 7), icoM = G.ico(2), icoS = G.ico(1), cylS = G.cyl(1, 1, 7); const fit = (g, s) => { const k = Array.isArray(s) ? Math.max(...s) : s ?? 1; if (g === ball) return k < 0.075 ? ballS : k < 0.2 ? ballM : ball; if (g === ico) return k < 0.07 ? icoS : k < 0.3 ? icoM : ico; if (g === cyl) return Array.isArray(s) && Math.max(s[0], s[2]) < 0.06 ? cylS : cyl; return g; };
+const add = (p, geo, color, pos, s, rot, o) => { const m = mesh(fit(geo, s), toy(color, o), pos, s, rot); p.add(m); return m; };
 const INK = 0x1d1420;
 
 function face(h, { x = 0.2, y = 0.05, z = 0.4, s = 0.1, blush = 0xff8a7a, mouth = true, lash = false } = {}) {
@@ -104,7 +106,7 @@ export function makeSpiritModel(sign, awake = false) {
     const hal = (P.halo = grp(b, 0, y * 0.62, -0.45)); add(hal, ringG, 0xffcf4a, [0, 0, 0], 0.85, null, { glow: 0.45, metal: 0.5 }); for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.28; add(hal, cone, i % 3 ? 0xffcf4a : c, [Math.cos(a) * 1.0, Math.sin(a) * 1.0, 0], [0.07, 0.24, 0.05], [0, 0, a - 1.57], { glow: 0.4 }); }
     for (const k of [-1, 1]) add(b, oct, c, [k * 0.78, y * 0.75, 0], [0.09, 0.15, 0.09], null, { glow: 2 }); const g = glowSprite(c, 3.2, 0.13); g.position.y = 0.8; b.add(g);
   }
-  root.userData = P; P.seed = Math.random() * 9; return root;
+  root.userData = P; P.seed = Math.random() * 9; compact(root, `s${sign}${awake ? 'a' : ''}`, P.ears); root.add((P.shade = footShade(awake ? 1.15 : 0.9))); return root;
 }
 /** pose: walk 0..1, plus one-shot hop/lunge driven by the caller through body.position. */
 export function animateSpirit(m, t, walk = 0) {
@@ -116,29 +118,8 @@ export function animateSpirit(m, t, walk = 0) {
   P.fish?.forEach((g) => { g.rotation.y = s * 1.1 + g.userData.i * Math.PI; g.position.y = 0.78 + Math.sin(s * 2 + g.userData.i * 3) * 0.12; g.userData.tail.rotation.y = Math.sin(s * 9 + g.userData.i) * 0.5; }); if (P.beam) { P.beam.rotation.z = Math.sin(s * 1.3) * 0.16; P.pans.forEach((p) => (p.rotation.z = -P.beam.rotation.z)); } if (P.water) P.water.scale.y = 1 + Math.sin(s * 4) * 0.12; if (P.halo) P.halo.rotation.z = s * 0.35;
 }
 
-// ---------- people ----------
-export function makePerson(o) {
-  const { skin = 0xb87a4e, hair = 0x241512, style = 'short', top = 0xe0862c, low = 0xf4e6c8, trim = 0xf2c14a, scale = 1, extra = [] } = o; const root = new THREE.Group(), b = grp(root), P = { body: b, person: true, seed: Math.random() * 9 }; b.scale.setScalar(scale);
-  P.legs = [-1, 1].map((k) => { const g = grp(b, k * 0.11, 0.42, 0); g.userData.k = k; add(g, cyl, low, [0, -0.17, 0], [0.095, 0.36, 0.095]); add(g, ball, 0x6b3b22, [0, -0.36, 0.045], [0.095, 0.06, 0.15]); return g; });
-  const tor = (P.torso = grp(b, 0, 0.42, 0)); add(tor, G.cyl(0.62, 1, 14), top, [0, 0.2, 0], [0.29, 0.5, 0.23]); if (o.gown) add(tor, G.cyl(0.7, 1, 14), low, [0, -0.13, 0], [0.32, 0.5, 0.29]); add(tor, ringG, trim, [0, -0.03, 0], [0.275, 0.22, 0.6], [1.57, 0, 0]); add(tor, box, trim, [0, 0.27, 0.165], [0.06, 0.3, 0.05], [-0.16, 0, 0]);
-  P.arms = [-1, 1].map((k) => { const g = grp(tor, k * 0.2, 0.38, 0); g.userData.k = k; add(g, cap, top, [k * 0.045, -0.1, 0], [0.075, 0.08, 0.075], [0, 0, k * 0.2]); add(g, cap, skin, [k * 0.085, -0.25, 0.01], [0.052, 0.065, 0.052], [0, 0, k * 0.15]); add(g, ball, skin, [k * 0.1, -0.35, 0.02], 0.062); return g; });
-  const h = (P.head = grp(tor, 0, 0.78, 0)); add(h, ball, skin, [0, 0, 0], [0.31, 0.3, 0.29]); for (const k of [-1, 1]) add(h, ball, skin, [k * 0.3, -0.03, 0], [0.05, 0.075, 0.05]); add(h, ball, skin, [0, -0.05, 0.29], [0.035, 0.03, 0.035]); face(h, { x: 0.115, y: 0.0, z: 0.262, s: 0.062, blush: o.blush ?? 0xe07a5e, lash: o.lash }); for (const k of [-1, 1]) add(h, box, o.brow ?? hair, [k * 0.115, 0.095, 0.275], [0.09, 0.02, 0.02], [0, 0, k * (o.stern ? 0.28 : -0.05)]);
-  const H = (p, s, r) => add(h, ball, hair, p, s, r, { rough: 0.5 }); if (style !== 'bald') { H([0, 0.09, -0.06], [0.335, 0.29, 0.3]); H([-0.1, 0.23, 0.13], [0.2, 0.1, 0.16], [0.3, 0, 0.25]); H([0.13, 0.22, 0.12], [0.18, 0.1, 0.16], [0.3, 0, -0.3]); }
-  if (style === 'short') { for (let i = 0; i < 5; i++) add(h, cone, hair, [(i - 2) * 0.09, 0.34 - Math.abs(i - 2) * 0.025, 0.02], [0.08, 0.17, 0.08], [0.35, 0, (2 - i) * 0.32]); } if (style === 'braid') { for (let i = 0; i < 5; i++) H([0.05, -0.08 - i * 0.12, -0.3 - (i < 2 ? 0.03 : 0)], 0.085 - i * 0.007); add(h, ball, trim, [0.05, -0.62, -0.32], 0.06); for (let i = 0; i < 4; i++) add(h, ico, 0xfffaf0, [-0.13 + i * 0.09, 0.17, -0.31], 0.045); } if (style === 'bun') { H([0, 0.2, -0.28], 0.16); add(h, ringG, 0xfffaf0, [0, 0.2, -0.24], [0.14, 0.14, 0.4]); } if (style === 'top') H([0, 0.4, -0.04], [0.12, 0.12, 0.12]); if (style === 'long') { H([0, -0.13, -0.2], [0.3, 0.36, 0.17]); for (const k of [-1, 1]) H([k * 0.26, -0.13, -0.02], [0.08, 0.26, 0.12]); }
-  if (o.beard) { add(h, ball, o.beard, [0, -0.2, 0.18], [0.21, 0.17, 0.13]); add(h, cone, o.beard, [0, -0.36, 0.17], [0.15, 0.3, 0.1], [Math.PI, 0, 0]); for (const k of [-1, 1]) add(h, ball, o.beard, [k * 0.07, -0.085, 0.29], [0.08, 0.03, 0.035], [0, 0, k * -0.25]); } if (o.moustache) for (const k of [-1, 1]) add(h, cone, hair, [k * 0.1, -0.09, 0.29], [0.035, 0.17, 0.03], [0, 0, k * -1.9]);
-  for (const x of extra) {
-    if (x === 'tilak') add(h, box, 0xd8262a, [0, 0.14, 0.283], [0.03, 0.1, 0.015], [-0.25, 0, 0], { rim: 0 }); if (x === 'bindi') add(h, ball, 0xd8262a, [0, 0.12, 0.288], [0.026, 0.026, 0.012]); if (x === 'turban') { add(h, ball, trim, [0, 0.19, -0.02], [0.37, 0.2, 0.35]); for (let i = 0; i < 3; i++) add(h, ringG, i % 2 ? trim : o.turban ?? 0xd8452c, [0, 0.16 + i * 0.07, -0.02], [0.35 - i * 0.06, 0.33 - i * 0.06, 1.1], [1.45, 0, 0.2 * i]); add(h, oct, 0xffe08a, [0, 0.25, 0.32], [0.045, 0.065, 0.03], null, { glow: 1.2 }); }
-    if (x === 'scarf') { add(tor, ringG, o.scarf ?? 0xd8262a, [0, 0.47, 0], [0.18, 0.17, 1.4], [1.45, 0, 0], {}); P.scarf = grp(tor, -0.08, 0.46, -0.17); add(P.scarf, box, o.scarf ?? 0xd8262a, [0, -0.16, -0.03], [0.14, 0.36, 0.035], [0.18, 0, 0.1]); } if (x === 'satchel') { add(tor, box, 0x8a5a30, [0.23, 0.02, -0.06], [0.11, 0.24, 0.26]); add(tor, box, 0x6b3f20, [0.02, 0.23, 0], [0.04, 0.58, 0.42], [0, 0, 0.75]); add(tor, cyl, 0xf0dca8, [0.24, 0.17, -0.06], [0.035, 0.3, 0.035], [1.57, 0, 0]); }
-    if (x === 'staff') { const g = P.arms[1]; add(g, cyl, 0x7a4a2a, [0.12, -0.2, 0.09], [0.025, 1.3, 0.025]); add(g, oct, trim, [0.12, 0.52, 0.09], [0.08, 0.11, 0.08], null, { glow: 1.5 }); } if (x === 'glasses') for (const k of [-1, 1]) add(h, ringG, 0x3a2418, [k * 0.115, 0, 0.31], 0.082); if (x === 'shawl') { add(tor, ball, o.shawl ?? 0xb3261e, [0, 0.4, -0.02], [0.28, 0.13, 0.23]); add(tor, box, o.shawl ?? 0xb3261e, [0.13, 0.12, 0.2], [0.13, 0.5, 0.03], [-0.14, 0, 0.05]); } if (x === 'mask') { add(h, ball, 0x2d2145, [0, 0.03, 0.05], [0.325, 0.32, 0.29]); add(h, box, 0xc9a4ff, [0, 0.0, 0.33], [0.36, 0.07, 0.03], null, { glow: 1.1 }); for (const k of [-1, 1]) add(h, cone, 0x2d2145, [k * 0.2, 0.34, 0], [0.07, 0.24, 0.07], [0, 0, k * -0.4]); } if (x === 'crown') for (let i = 0; i < 7; i++) add(h, cone, 0xffcf4a, [Math.cos((i / 6) * 3.14) * 0.29, 0.29, Math.sin((i / 6) * 3.14) * 0.22], [0.055, 0.2, 0.04], null, { glow: 0.5, metal: 0.6 }); if (x === 'cape') { P.cape = grp(tor, 0, 0.45, -0.16); add(P.cape, box, o.cape ?? 0x3b2760, [0, -0.36, -0.05], [0.5, 0.78, 0.035], [0.12, 0, 0]); }
-  }
-  root.userData = P; return root;
-}
-export function animatePerson(m, t, speed = 0, air = false) {
-  const P = m.userData, s = t + P.seed, w = clamp(speed / 5), f = t * (7 + speed * 0.9); P.legs.forEach((l) => (l.rotation.x = air ? l.userData.k * 0.6 : Math.sin(f) * l.userData.k * 0.95 * w)); P.arms.forEach((a) => { a.rotation.x = air ? -2.2 : -Math.sin(f) * a.userData.k * 0.85 * w + Math.sin(s * 1.6) * 0.05; a.rotation.z = a.userData.k * (0.05 + w * 0.15); });
-  P.body.position.y = Math.abs(Math.cos(f)) * 0.07 * w; P.torso.rotation.x = w * 0.13; P.torso.scale.y = 1 + Math.sin(s * 2.2) * 0.012; P.head.rotation.z = Math.sin(s * 0.8) * 0.04; const e = P.head.userData.eyes; e.scale.y = (s % 4.1) < 0.12 ? 0.12 : 1; if (P.talk) { P.head.rotation.x = Math.sin(t * 9) * 0.06; P.arms[0].rotation.x = -0.6 + Math.sin(t * 5) * 0.25; } else P.head.rotation.x = 0; if (P.scarf) P.scarf.rotation.x = 0.25 + w * 0.9 + Math.sin(s * 6) * 0.1; if (P.cape) P.cape.rotation.x = 0.1 + w * 0.6 + Math.sin(s * 3) * 0.05;
-}
 /** Shadow beings: Rahu's great head, and the small wisps that patrol shrines. */
 export function makeWisp(big = false) {
-  const root = new THREE.Group(), b = grp(root); add(b, ico, 0x3a2160, [0, 0.8, 0], [0.42, 0.42, 0.42], null, { glow: 0.25, rim: 1.4 }); for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.28; add(b, cone, i % 2 ? 0x53308a : 0x3a2160, [Math.cos(a) * 0.22, 1.1, Math.sin(a) * 0.22], [0.13, 0.5, 0.13], [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5], { glow: 0.3, rim: 1.2 }); } add(b, cone, 0x3a2160, [0, 0.25, 0], [0.25, 0.7, 0.25], [Math.PI, 0, 0], { glow: 0.2, rim: 1.2 }); for (const k of [-1, 1]) add(b, ball, 0xffe08a, [k * 0.15, 0.85, 0.36], [0.08, 0.05, 0.05], [0, 0, k * 0.4], { glow: 2.5 }); const g = glowSprite(0x8a5cc9, 2.6, 0.5); g.position.y = 0.8; b.add(g); if (big) b.scale.setScalar(1.9); root.userData = { body: b, seed: Math.random() * 9 }; return root;
+  const root = new THREE.Group(), b = grp(root); add(b, ico, 0x3a2160, [0, 0.8, 0], [0.42, 0.42, 0.42], null, { glow: 0.25, rim: 1.4 }); for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.28; add(b, cone, i % 2 ? 0x53308a : 0x3a2160, [Math.cos(a) * 0.22, 1.1, Math.sin(a) * 0.22], [0.13, 0.5, 0.13], [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5], { glow: 0.3, rim: 1.2 }); } add(b, cone, 0x3a2160, [0, 0.25, 0], [0.25, 0.7, 0.25], [Math.PI, 0, 0], { glow: 0.2, rim: 1.2 }); for (const k of [-1, 1]) add(b, ball, 0xffe08a, [k * 0.15, 0.85, 0.36], [0.08, 0.05, 0.05], [0, 0, k * 0.4], { glow: 2.5 }); const g = glowSprite(0x8a5cc9, 2.6, 0.5); g.position.y = 0.8; b.add(g); if (big) b.scale.setScalar(1.9); root.userData = { body: b, seed: Math.random() * 9 }; return compact(root, 'w');
 }
 export function animateWisp(m, t) { const b = m.userData.body, s = t + m.userData.seed; b.position.y = 0.1 + Math.sin(s * 3) * 0.14; b.rotation.z = Math.sin(s * 2) * 0.12; }

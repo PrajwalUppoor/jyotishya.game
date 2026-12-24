@@ -9,6 +9,18 @@ import { THEMES, freshScore } from '../data/puzzles.js';
 import { playPuzzles } from './puzzles.js';
 
 export function myChart(save) { const pos = {}; for (const g of save.grahas) pos[g] = MY_CHART[g]; return { lagna: save.lagna, pos }; }
+// Small ink drawings for the tabs, on a 24-unit square.
+const ICON = {
+  Companions: '<circle cx="12" cy="15.5" r="4.3"/><circle cx="5" cy="10.5" r="2"/><circle cx="9.3" cy="6" r="2"/><circle cx="14.7" cy="6" r="2"/><circle cx="19" cy="10.5" r="2"/>',
+  'My chart': '<path d="M3 3h18v18H3zM3 12l9-9 9 9-9 9zM3 3l18 18M21 3L3 21"/>',
+  'Nine lights': '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.500v3M2.5 12h3M18.5 12h3M5.3 5.300l2.1 2.100M16.6 16.600l2.1 2.100M18.7 5.300l-2.1 2.100M7.4 16.600l-2.1 2.1"/>',
+  'Twelve signs': '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v5.500M12 15.500V21M3 12h5.500M15.5 12H21M5.6 5.600l3.9 3.900M14.5 14.500l3.9 3.900M18.4 5.600l-3.9 3.900M9.5 14.500l-3.9 3.9"/>',
+  Stars: '<path d="M11 3l2.2 6 6 2.2-6 2.200L11 19.400l-2.2-6-6-2.2 6-2.200zM19 16v5M16.5 18.500h5"/>',
+  Travel: '<path d="M12 21.500s7-6.7 7-12a7 7 0 0 0-14 0c0 5.3 7 12 7 12z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  Practice: '<path d="M4 20l1-4.500L16.5 4a2 2 0 0 1 2.9 0l.6.600a2 2 0 0 1 0 2.900L8.5 19zM14 6.500l3.5 3.5"/>',
+  Puzzles: '<path d="M4 8h4.500a2.3 2.3 0 1 1 4.5 0H17v4a2.3 2.3 0 1 1 0 4.500V21H4z"/>',
+  Settings: '<path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/>',
+};
 let last = 'Companions';
 export function openMenu(game) {
   return new Promise((done) => {
@@ -35,7 +47,7 @@ export function openMenu(game) {
         h('<p style="margin-top:20px"><b>Controls.</b> <span class="kb">Move: WASD or arrows. Run: Shift. Hop: Space. Talk and light: E. Turn camera: drag, or Q and R. Zoom: wheel. Book: Tab.</span><span class="tc">Move: the stick, pushed to its edge to run. Talk and light: the Talk button, or tap the prompt. Turn camera: drag. Book: the button at the top right.</span></p>', page); h('<p>Teaching follows the ICAS Jyotish Praveena notes. Jyotish is a traditional system of interpretation, and this game is for learning and play, not for making life decisions.</p>', page);
       },
     };
-    const names = Object.keys(P), bs = names.map((n) => { const b = h(`<button>${n}</button>`, nav); b.onclick = () => { audio.fx('move'); go(n); }; return b; }); const go = (n) => { last = n; pickI = -1; bs.forEach((b, i) => b.classList.toggle('on', names[i] === n)); P[n](); page.scrollTop = 0; }; const x = h('<button style="margin-top:auto">Close<span class="kb"> (Tab)</span></button>', nav); const close = () => { off(); s.remove(); audio.fx('click'); done(result); }; x.onclick = close; h('<button class="xbtn" aria-label="Close the Book" title="Close (Esc)">&#10005;</button>', s.querySelector('.menu')).onclick = close; s.onpointerdown = (e) => e.target === s && close();
+    const names = Object.keys(P), bs = names.map((n) => { const b = h(`<button><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n] || ''}</svg>${n}</button>`, nav); b.onclick = () => { audio.fx('move'); go(n); }; return b; }); const go = (n) => { last = n; pickI = -1; bs.forEach((b, i) => b.classList.toggle('on', names[i] === n)); P[n](); page.scrollTop = 0; page.classList.remove('turn'); void page.offsetWidth; page.classList.add('turn'); }; const x = h('<button style="margin-top:auto">Close<span class="kb"> (Tab)</span></button>', nav); const close = () => { off(); s.remove(); audio.fx('click'); done(result); }; x.onclick = close; h('<button class="xbtn" aria-label="Close the Book" title="Close (Esc)">&#10005;</button>', s.querySelector('.menu')).onclick = close; s.onpointerdown = (e) => e.target === s && close();
     const off = keyLayer((c) => { if (['Tab', 'Escape', 'KeyM'].includes(c)) return close(); const d = { ArrowDown: 1, KeyS: 1, ArrowUp: -1, KeyW: -1 }[c]; if (d) go(names[(names.indexOf(last) + d + names.length) % names.length]); if (isEnter(c)) document.activeElement?.closest('.page')?.querySelector(':focus')?.click(); }); go(last);
   });
 }

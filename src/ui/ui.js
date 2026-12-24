@@ -4,7 +4,10 @@ import { audio } from '../audio.js';
 import { RASHIS, GRAHAS, NINE, ELEMENTS, MODES } from '../data/jyotish.js';
 import { LEVELS } from '../data/difficulty.js';
 import { LOOKS } from '../data/story.js';
-import { makePerson, makeSpiritModel, makeWisp, animateSpirit } from '../gfx/models.js';
+import { makeSpiritModel, makeWisp, animateSpirit, animateWisp } from '../gfx/models.js';
+import { makePerson } from '../gfx/people.js';
+import { animatePerson, speak, pause, hush } from '../gfx/moves.js';
+import { dispose } from '../gfx/kit.js';
 import { stats, displayName } from '../logic/battle.js';
 
 const root = document.getElementById('ui');
@@ -24,12 +27,25 @@ addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT' && !['Ente
 
 // ---------- portraits: rendered once from the 3D models ----------
 let pr; const shots = {};
+const studio = () => pr ??= (() => { const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(256, 256, false); r.toneMapping = THREE.NeutralToneMapping; const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0xc09060, 2.4)); const d = new THREE.DirectionalLight(0xfff0d0, 2.8); d.position.set(2, 3, 4); s.add(d); return { r, s, c: new THREE.PerspectiveCamera(26, 1, 0.1, 50) }; })();
+const LENS = { x: 0.35, y: 1.4, z: 3 };
+/** Sits someone down for a picture, head and shoulders. */
+function pose(who) { const L = LOOKS[who], m = makePerson(L.custom || L); m.scale.setScalar(1 / (L.scale || 1)); m.rotation.y = -0.2; m.userData.shade.visible = false; for (let t = 0; t < 1.2; t += 0.05) animatePerson(m, t, 0, false, { look: LENS }); return m; }
+const frame = (who) => { const L = LOOKS[who], hat = L.style === 'top' || L.crook || (L.extra || []).some((x) => ['turban', 'crown', 'mask'].includes(x)); pr.c.position.set(0, 1.27, hat ? 2.3 : 2.08); pr.c.lookAt(0, hat ? 1.29 : 1.24, 0); };
+const snap = (m) => { pr.s.add(m); pr.r.render(pr.s, pr.c); pr.s.remove(m); };
 export function portrait(key) {
   if (shots[key]) return shots[key];
-  if (!pr) { const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(256, 256); r.toneMapping = THREE.NeutralToneMapping; const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0xc09060, 2.4)); const d = new THREE.DirectionalLight(0xfff0d0, 2.8); d.position.set(2, 3, 4); s.add(d); pr = { r, s, c: new THREE.PerspectiveCamera(26, 1, 0.1, 50) }; }
-  const [kind, a, b] = key.split(':'); let m;
-  if (kind === 'p') { m = makePerson(LOOKS[a].custom || LOOKS[a]); const k = LOOKS[a].scale || 1; m.scale.setScalar(1 / k); m.rotation.y = -0.22; pr.c.position.set(0, 1.18, 2.75); pr.c.lookAt(0, 1.08, 0); if ((LOOKS[a].extra || []).includes('turban')) pr.c.position.z = 3; } else if (kind === 'w') { m = makeWisp(); pr.c.position.set(0, 1, 5); pr.c.lookAt(0, 0.8, 0); } else { m = makeSpiritModel(+a, b === '1'); animateSpirit(m, 1.3 - m.userData.seed, 0); m.rotation.y = -0.42; const big = b === '1' ? 1.45 : 1; pr.c.position.set(0, 1.25 * big, 5.1 * big); pr.c.lookAt(0, 0.86 * big, 0); }
-  pr.s.add(m); pr.r.render(pr.s, pr.c); shots[key] = pr.r.domElement.toDataURL(); pr.s.remove(m); return shots[key];
+  studio(); const [kind, a, b] = key.split(':'); let m;
+  if (kind === 'p') { m = pose(a); frame(a); } else if (kind === 'w') { m = makeWisp(); pr.c.position.set(0, 1, 5); pr.c.lookAt(0, 0.8, 0); } else { m = makeSpiritModel(+a, b === '1'); animateSpirit(m, 1.3 - m.userData.seed, 0); m.rotation.y = -0.42; const big = b === '1' ? 1.45 : 1; pr.c.position.set(0, 1.25 * big, 5.1 * big); pr.c.lookAt(0, 0.86 * big, 0); }
+  snap(m); shots[key] = pr.r.domElement.toDataURL(); if (kind === 'p') dispose(m); return shots[key];
+}
+/** The speaker's portrait, alive: they blink, look at you, and talk with their hands and face. */
+function livePortrait(el) {
+  studio(); const cast = {}, c = pr.r.domElement, still = matchMedia('(prefers-reduced-motion: reduce)').matches; let who = null, t = 2, last = performance.now(), id = 0; c.className = 'face'; el.replaceWith(c);
+  const draw = () => { const m = cast[who]; if (!m) return; if (who === 'rahu') { pr.c.position.set(0, 1, 5); pr.c.lookAt(0, 0.8, 0); animateWisp(m, t); } else { frame(who); animatePerson(m, t, 0, false, { look: LENS }); } snap(m); };
+  const tick = () => { id = requestAnimationFrame(tick); const now = performance.now(); if (now - last < 30) return; t += Math.min(0.05, (now - last) / 1000); last = now; draw(); };
+  if (!still) id = requestAnimationFrame(tick);
+  return { show(w, text) { who = w; cast[w] ??= w === 'rahu' ? makeWisp() : pose(w); if (w !== 'rahu') { t = Math.max(t, cast[w].userData.s.t); speak(cast[w], text); if (still) { for (let i = 0; i < 16; i++) animatePerson(cast[w], (t += 0.05), 0, false, { look: LENS }); hush(cast[w]); } } draw(); }, said() { if (who && who !== 'rahu') pause(cast[who]); }, end() { cancelAnimationFrame(id); c.remove(); for (const k in cast) if (k !== 'rahu') dispose(cast[k]); } };
 }
 export const spiritPic = (m) => (m.boss ? portrait('w') : portrait(`s:${m.sign}:${displayName(m) !== undefined && m.level >= 14 ? 1 : 0}`));
 export const forget = (k) => delete shots[k];
@@ -37,15 +53,15 @@ export const forget = (k) => delete shots[k];
 // ---------- dialogue ----------
 export const names = { me: 'Tara', first: 'your spirit' };
 const fill = (s) => s.replaceAll('{me}', names.me).replaceAll('{first}', names.first);
-export async function say(lines, { onSpeak } = {}) {
-  const box = h('<div class="talk leaf hole" role="dialog"><span class="who cover"></span><img class="face" alt=""><p></p><span class="more">▼</span></div>'); const p = box.querySelector('p'), img = box.querySelector('img'), who = box.querySelector('.who'), more = box.querySelector('.more');
+export async function say(lines, { onSpeak, onSaid } = {}) {
+  const box = h('<div class="talk leaf hole" role="dialog"><span class="who cover"></span><img class="face" alt=""><p></p><span class="more">▼</span></div>'); const p = box.querySelector('p'), pic = livePortrait(box.querySelector('img')), who = box.querySelector('.who'), more = box.querySelector('.more');
   let go; const press = () => go?.(); const off = keyLayer((c) => (isOk(c) || c === 'Escape') && press()); box.onclick = press;
   for (const [w, raw] of lines) {
-    const L = LOOKS[w], text = fill(raw); who.textContent = w === 'me' ? names.me : fill(L.name); const pic = w === 'rahu' ? 'w' : `p:${w}`; img.src = portrait(pic); onSpeak?.(w); more.style.visibility = 'hidden'; let skip = false; go = () => (skip = true);
+    const L = LOOKS[w], text = fill(raw); who.textContent = w === 'me' ? names.me : fill(L.name); pic.show(w, text); onSpeak?.(w, text); more.style.visibility = 'hidden'; let skip = false; go = () => (skip = true);
     for (let i = 0; i <= text.length && !skip; i += 2) { p.textContent = text.slice(0, i); if (i % 6 === 0) audio.fx('blip'); await wait(17); }
-    p.textContent = text; more.style.visibility = ''; await new Promise((r) => (go = r)); audio.fx('move');
+    p.textContent = text; more.style.visibility = ''; pic.said(); onSaid?.(); await new Promise((r) => (go = r)); audio.fx('move');
   }
-  off(); box.remove(); onSpeak?.(null);
+  off(); pic.end(); box.remove(); onSpeak?.(null);
 }
 export async function narrate(lines) { const box = h('<div class="narr"><p></p></div>'); let go; const off = keyLayer((c) => isOk(c) && go?.()); box.onclick = () => go?.(); for (const l of lines) { const p = box.firstChild.cloneNode(); p.textContent = fill(l); box.replaceChildren(p); await new Promise((r) => { const t = setTimeout(r, 1800 + l.length * 55); go = () => { clearTimeout(t); r(); }; }); } off(); box.remove(); }
 

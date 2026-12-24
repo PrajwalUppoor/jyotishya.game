@@ -54,3 +54,23 @@ input[type=text] { font: 600 22px var(--body); padding: 9px 15px; border: 0; bor
 @media (max-width: 760px) { .panel:has(.xbtn) { padding-top: 62px; } }
 .tc { display: none; } @media (pointer: coarse) { .kb, .prompt .key { display: none; } .tc { display: inline; } .prompt { padding-left: 20px; } .sky .iconb { min-height: 44px; padding: 9px 20px; } }
 .prompt { cursor: pointer; } .menu { position: relative; } .menu > .xbtn { top: -10px; right: -8px; z-index: 1; } @media (max-width: 760px), (max-height: 480px) { .menu > .tabs { margin-right: 54px; } .menu > .xbtn { top: 2px; right: 2px; } }
+
+/* ---------- finishing touches ---------- */
+.tabs button { display: flex; align-items: center; gap: 10px; transition: background .15s, transform .15s; } .tabs svg { width: 21px; height: 21px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .85; } .tabs button.on { box-shadow: 0 2px 0 #2f110a, inset 3px 0 0 var(--kumkum); } .tabs button.on svg { color: var(--kumkum); opacity: 1; } .tabs button:hover:not(.on) { transform: translateX(3px); }
+.scrim { animation: fade .18s; } .scrim > .menu { animation: open .26s cubic-bezier(.2, .9, .3, 1); } .scrim > .panel { animation: open .22s cubic-bezier(.2, .9, .3, 1); } @keyframes open { from { transform: translateY(16px) scale(.975); opacity: 0; } } .page.turn > * { animation: turn .2s ease-out; } @keyframes turn { from { transform: translateX(10px); opacity: 0; } }
+.page, .scrim { scrollbar-width: thin; scrollbar-color: #8a5a34 transparent; }
+.panel h2, .page > h2 { padding-bottom: 7px; margin-bottom: 9px; background: linear-gradient(90deg, var(--turmeric), rgba(240,165,31,0)) left bottom / 230px 3px no-repeat; }
+.card { transition: transform .13s, background .13s; } button.card:hover:not(:disabled), .starter:hover { transform: translateY(-2px); } .card img { filter: drop-shadow(0 3px 3px rgba(60,25,5,.35)); } button.card:active, .opt:active:not(:disabled), .act:active:not(:disabled), .starter:active, .level:active, .tabs button:active { transform: translateY(2px); }
+.opt, .level, .starter, .act { transition: background .12s, box-shadow .12s, transform .12s; } .opt.right { animation: glad .45s ease-out; } @keyframes glad { 40% { box-shadow: inset 0 0 0 3px var(--neem), 0 0 0 7px rgba(111,206,82,.45); } }
+.hp { position: relative; box-shadow: inset 0 2px 3px rgba(0,0,0,.55), 0 0 0 2px rgba(107,69,38,.4); } .hp i { position: absolute; left: 0; top: 0; bottom: 0; background: #fff0c0; border-radius: 6px; } .hp u { position: relative; box-shadow: inset 0 2px 0 rgba(255,255,255,.4); }
+.pm { background: linear-gradient(180deg, rgba(74,38,20,.72), rgba(30,14,10,.74)); box-shadow: inset 0 0 0 2px rgba(243,220,171,.5), 0 3px 8px rgba(20,5,0,.35); } .pm:first-child { box-shadow: inset 0 0 0 2px var(--turmeric), 0 3px 8px rgba(20,5,0,.35); } .pm b u { background: linear-gradient(#a4ec7e, #55b03a); transition: width .4s; }
+.nine { box-shadow: inset 0 0 0 1px rgba(255,235,190,.16); } .nine i { box-shadow: inset 0 1px 2px rgba(0,0,0,.5); }
+.sky .iconb { transition: transform .12s, filter .12s; } .sky .iconb:hover { filter: brightness(1.14); } .sky .iconb:active { transform: translateY(2px); }
+.prompt { animation: rise .2s ease-out; } @keyframes rise { from { transform: translate(-50%, 12px); opacity: 0; } }
+.coin { box-shadow: 0 3px 0 rgba(60,25,5,.55), inset 0 -4px 7px rgba(60,20,0,.28), inset 0 0 0 2px rgba(255,255,255,.35); } .coin:hover:not(:disabled), .coin.sel { box-shadow: 0 3px 0 rgba(60,25,5,.55), 0 0 0 3px #fff, 0 0 14px var(--c); } .tj i { box-shadow: inset 0 1px 2px rgba(40,15,0,.4); }
+.talk .face { width: 164px; left: 28px; pointer-events: none; } @media (max-width: 760px), (max-height: 480px) { .talk .face { width: 106px; left: 0; } } .talk .who { box-shadow: 0 3px 0 #2f110a, 0 6px 12px rgba(20,5,0,.3), inset 0 0 0 2px rgba(240,165,31,.55); }
+.title .btn { transition: transform .13s, background .13s; } .title .btn:hover { transform: translateX(5px); } .title .btn:active { transform: translate(5px, 3px); }
+.tabs button:last-child { display: block; }
+@media (max-width: 760px) { .menu { width: 100%; } }
+@media (max-width: 760px), (max-height: 480px) { .tabs button:hover:not(.on) { transform: none; } .tabs button { gap: 7px; } .tabs button.on { box-shadow: inset 0 -3px 0 var(--kumkum); } }
+@media (prefers-reduced-motion: reduce) { .scrim, .scrim > *, .page.turn > *, .prompt, .opt.right { animation: none; } .card, .starter, .title .btn, .tabs button { transition: none; } }

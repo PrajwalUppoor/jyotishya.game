@@ -1,7 +1,7 @@
 <!DOCTYPE html><meta charset=utf-8><style>body{margin:0;overflow:hidden}</style>
 <script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js","three/addons/":"../../vendor/three/addons/"}}</script>
 <script type=module>
-import * as THREE from 'three'; import { Stage } from '../../src/gfx/stage.js'; import * as M from '../../src/gfx/models.js'; import { makeSky, makeLights } from '../../src/gfx/world.js';
+import * as THREE from 'three'; import { Stage } from '../../src/gfx/stage.js'; import * as M0 from '../../src/gfx/models.js'; import * as M1 from '../../src/gfx/people.js'; import * as M2 from '../../src/gfx/moves.js'; const M={...M0,...M1,...M2}; import { makeSky, makeLights } from '../../src/gfx/world.js';
 const st = new Stage(document.body), s = new THREE.Scene(); const sky={top:0x3f7fc9,mid:0x8fc4ee,hor:0xffe6c0,sun:0xfff0d0,dir:[.5,.8,.6]}; s.add(makeSky(sky)); const L=makeLights(s,sky,st); L.follow({x:0,z:0}); st.finish.uniforms.uTilt.value=0;
 const f=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x86b45a})); f.rotation.x=-Math.PI/2; f.receiveShadow=true; s.add(f);
 const q=new URLSearchParams(location.search), all=[]; for(let i=0;i<12;i++){const m=M.makeSpiritModel(i,q.has('awake')); m.position.set((i%6-2.5)*2.3,0,i<6?-1.6:1.3); m.rotation.y=.35; s.add(m); all.push(m);}
